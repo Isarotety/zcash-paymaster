@@ -20,6 +20,7 @@ import (
 	"zcash-paymaster/internal/mempool"
 	"zcash-paymaster/internal/notepool"
 	"zcash-paymaster/internal/relayer"
+	"zcash-paymaster/internal/rustbridge"
 	"zcash-paymaster/pkg/pczt"
 )
 
@@ -34,14 +35,16 @@ const (
 	defaultRelayerAddress = "zs1relayerpaymaster000000000000000000000000"
 	defaultLogLevel       = "info"
 
-	nullifierByteLen       = 32
-	httpReadHeaderTimeout  = 5 * time.Second
-	httpReadTimeout        = 15 * time.Second
-	httpWriteTimeout       = 15 * time.Second
-	httpIdleTimeout        = 60 * time.Second
-	gracefulShutdownWindow = 5 * time.Second
-	minReaperInterval      = 200 * time.Millisecond
-	maxReaperInterval      = 5 * time.Second
+	nullifierByteLen        = 32
+	httpReadHeaderTimeout   = 5 * time.Second
+	httpReadTimeout         = 15 * time.Second
+	httpWriteTimeout        = 15 * time.Second
+	httpBridgeReadTimeout   = 90 * time.Second
+	httpBridgeWriteTimeout  = 90 * time.Second
+	httpIdleTimeout         = 60 * time.Second
+	gracefulShutdownWindow  = 5 * time.Second
+	minReaperInterval       = 200 * time.Millisecond
+	maxReaperInterval       = 5 * time.Second
 )
 
 type serverConfig struct {
@@ -53,6 +56,7 @@ type serverConfig struct {
 	RateNum        uint64
 	RateDen        uint64
 	RelayerAddress string
+	RustBridgePath string
 	LogLevel       slog.Level
 }
 
@@ -105,6 +109,7 @@ func parseConfig(args []string, getenv func(string) string) (serverConfig, error
 		return serverConfig{}, err
 	}
 	relayerAddrDefault := envString(getenv, "RELAYER_ADDRESS", defaultRelayerAddress)
+	rustBridgeDefault := envString(getenv, "RELAYER_RUST_BRIDGE", "")
 	logLevelDefault := envString(getenv, "RELAYER_LOG_LEVEL", defaultLogLevel)
 
 	var (
@@ -122,6 +127,7 @@ func parseConfig(args []string, getenv func(string) string) (serverConfig, error
 	fs.Uint64Var(&cfg.RateNum, "rate-num", rateNumDefault, "ZSA/ZEC exchange rate numerator")
 	fs.Uint64Var(&cfg.RateDen, "rate-den", rateDenDefault, "ZSA/ZEC exchange rate denominator")
 	fs.StringVar(&cfg.RelayerAddress, "relayer-address", relayerAddrDefault, "Relayer shielded address")
+	fs.StringVar(&cfg.RustBridgePath, "rust-bridge", rustBridgeDefault, "Optional path to rust-pczt-bridge sidecar binary")
 	fs.StringVar(&logLevelStr, "log-level", logLevelDefault, "Log level (debug, info, warn, error)")
 
 	if err := fs.Parse(args); err != nil {
@@ -133,6 +139,7 @@ func parseConfig(args []string, getenv func(string) string) (serverConfig, error
 
 	cfg.Addr = strings.TrimSpace(cfg.Addr)
 	cfg.RelayerAddress = strings.TrimSpace(cfg.RelayerAddress)
+	cfg.RustBridgePath = strings.TrimSpace(cfg.RustBridgePath)
 
 	if cfg.Addr == "" {
 		return serverConfig{}, errors.New("invalid --addr: must not be empty")
@@ -215,6 +222,18 @@ func buildServer(cfg serverConfig, logger *slog.Logger) (*builtServer, error) {
 		pczt.AssetID("ZSA-USDC"): rate,
 	}
 
+	var bridge *rustbridge.Client
+	readTimeout := httpReadTimeout
+	writeTimeout := httpWriteTimeout
+	if cfg.RustBridgePath != "" {
+		bridge, err = rustbridge.NewClient(cfg.RustBridgePath, rustbridge.DefaultTimeout)
+		if err != nil {
+			return nil, fmt.Errorf("initialize rust-pczt-bridge: %w", err)
+		}
+		readTimeout = httpBridgeReadTimeout
+		writeTimeout = httpBridgeWriteTimeout
+	}
+
 	svc, err := relayer.NewService(relayer.Config{
 		RelayerAddress: cfg.RelayerAddress,
 		RelayerPubKey:  kp.PublicKey,
@@ -222,6 +241,7 @@ func buildServer(cfg serverConfig, logger *slog.Logger) (*builtServer, error) {
 		QuoteTTL:       cfg.QuoteTTL,
 		LeaseTTL:       cfg.LeaseTTL,
 		Rates:          rates,
+		RustBridge:     bridge,
 	}, engine, pool, mp)
 	if err != nil {
 		return nil, fmt.Errorf("initialize relayer service: %w", err)
@@ -232,8 +252,8 @@ func buildServer(cfg serverConfig, logger *slog.Logger) (*builtServer, error) {
 		Addr:              cfg.Addr,
 		Handler:           handler,
 		ReadHeaderTimeout: httpReadHeaderTimeout,
-		ReadTimeout:       httpReadTimeout,
-		WriteTimeout:      httpWriteTimeout,
+		ReadTimeout:       readTimeout,
+		WriteTimeout:      writeTimeout,
 		IdleTimeout:       httpIdleTimeout,
 	}
 
@@ -285,6 +305,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		"lease_ttl", cfg.LeaseTTL,
 		"rate_num", cfg.RateNum,
 		"rate_den", cfg.RateDen,
+		"rust_bridge_enabled", cfg.RustBridgePath != "",
 	)
 
 	errCh := make(chan error, 1)

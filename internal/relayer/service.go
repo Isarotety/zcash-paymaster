@@ -14,6 +14,7 @@ import (
 
 	"zcash-paymaster/internal/mempool"
 	"zcash-paymaster/internal/notepool"
+	"zcash-paymaster/internal/rustbridge"
 	"zcash-paymaster/pkg/pczt"
 )
 
@@ -52,6 +53,7 @@ type Config struct {
 	LeaseTTL       time.Duration
 	Rates          map[pczt.AssetID]Rate
 	Clock          func() time.Time
+	RustBridge     *rustbridge.Client
 }
 
 // PoolHealth is the snake_case JSON representation of note pool statistics.
@@ -98,15 +100,20 @@ type Service struct {
 	leaseTTL       time.Duration
 	now            func() time.Time
 
-	engine  pczt.CryptoEngine
-	pool    *notepool.Pool
-	mempool *mempool.Simulator
-	quotes  *QuoteManager
+	engine     pczt.CryptoEngine
+	pool       *notepool.Pool
+	mempool    *mempool.Simulator
+	quotes     *QuoteManager
+	rustBridge *rustbridge.Client
 
-	mu                sync.Mutex
-	sessions          map[string]*sponsorSession
-	expiredSessions   boundedIDRing
-	submittedSessions boundedIDRing
+	mu                    sync.Mutex
+	sessions              map[string]*sponsorSession
+	expiredSessions       boundedIDRing
+	submittedSessions     boundedIDRing
+	realSessions          map[string]*realPCZTSession
+	realExpiredSessions   boundedIDRing
+	realSubmittedSessions boundedIDRing
+	realVerifiedTxCount   int
 }
 
 // NewService validates cfg and dependencies and constructs a ready-to-use Service.
@@ -162,18 +169,22 @@ func NewService(cfg Config, engine pczt.CryptoEngine, pool *notepool.Pool, mp *m
 	}
 
 	return &Service{
-		relayerAddress:    cfg.RelayerAddress,
-		relayerPubKey:     cloneBytes(cfg.RelayerPubKey),
-		relayerPrivKey:    cloneBytes(cfg.RelayerPrivKey),
-		leaseTTL:          leaseTTL,
-		now:               clock,
-		engine:            engine,
-		pool:              pool,
-		mempool:           mp,
-		quotes:            qm,
-		sessions:          make(map[string]*sponsorSession),
-		expiredSessions:   newBoundedIDRing(defaultBoundedRingCapacity),
-		submittedSessions: newBoundedIDRing(defaultBoundedRingCapacity),
+		relayerAddress:        cfg.RelayerAddress,
+		relayerPubKey:         cloneBytes(cfg.RelayerPubKey),
+		relayerPrivKey:        cloneBytes(cfg.RelayerPrivKey),
+		leaseTTL:              leaseTTL,
+		now:                   clock,
+		engine:                engine,
+		pool:                  pool,
+		mempool:               mp,
+		quotes:                qm,
+		rustBridge:            cfg.RustBridge,
+		sessions:              make(map[string]*sponsorSession),
+		expiredSessions:       newBoundedIDRing(defaultBoundedRingCapacity),
+		submittedSessions:     newBoundedIDRing(defaultBoundedRingCapacity),
+		realSessions:          make(map[string]*realPCZTSession),
+		realExpiredSessions:   newBoundedIDRing(defaultBoundedRingCapacity),
+		realSubmittedSessions: newBoundedIDRing(defaultBoundedRingCapacity),
 	}, nil
 }
 

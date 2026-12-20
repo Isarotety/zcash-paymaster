@@ -19,25 +19,27 @@
 
 ### Technical Highlights
 
-- **Pure Go, zero external dependencies:** Go 1.22+ standard library only across 6 packages (`pkg/pczt`, `internal/notepool`, `internal/mempool`, `internal/relayer`, `cmd/relayer`, `cmd/client`).
-- **Cryptographic boundary isolation (`pczt.CryptoEngine`):** Zero `crypto/ed25519` imports outside `pkg/pczt`; all keys, proofs, signatures, and sighashes cross as opaque `[]byte`. `MockEd25519Engine` (real Ed25519, length-prefixed canonical binary `sighash`, 96-byte verifiable `BindingSig`) is isolated for a single-adapter swap to the Rust `pczt` crate (`librustzcash`) upon ZSA v6 activation.
+- **Pure Go core, zero external Go dependencies:** Go 1.22+ standard library only across 7 packages (`pkg/pczt`, `internal/notepool`, `internal/mempool`, `internal/relayer`, `internal/rustbridge`, `cmd/relayer`, `cmd/client`).
+- **Real `librustzcash` PCZT + Halo 2 sidecar (`rust-pczt-bridge/`):** Isolated Rust binary (`pczt 0.11.0`, `orchard 0.17.0`, `zcash_primitives 0.32.1`, JSON `stdin`/`stdout`, zero CGo) wired to `POST /api/v1/pczt/sponsor` and `POST /api/v1/pczt/submit`. Executes real 2-party Orchard v5 PCZT construction, Halo 2 zk-SNARK proving, RedPallas SpendAuth (user first, relayer second) and `bindingSig`, consensus Zcash v5 transaction extraction (`12,321 B`), independent `BatchValidator` verification (`verified=true`), and post-`IoFinalized` / v5 bit-flip tamper rejection.
+- **Cryptographic boundary isolation (`pczt.CryptoEngine`):** Zero `crypto/ed25519` imports outside `pkg/pczt`; all keys, proofs, signatures, and sighashes cross as opaque `[]byte`.
 - **Two-way anti-fraud & bounded state:** Tampered client submissions fail with `HTTP 400 tampered_pczt` and immediately release the ZEC lease; client `verifySponsoredPCZT` rejects 8/8 Rogue Relayer attacks before signing; stale/waking clients receive `HTTP 410 session_expired` without disturbing re-leased notes; quotes and sessions evict into O(1) bounded rings (`429 too_many_quotes` at cap).
-- **Verification:** `495` race-free tests (`go test -race -count=1 ./...`, `76.9%–97.1%` coverage across 6 packages), `~900k` Go fuzz executions (`0` panics), and a 48-goroutine E2E chaos test proving exact ZEC conservation (`1,200,000 == 550,000 + 650,000` zatoshi, `reserved_count == 0`).
+- **Verification:** `499` race-free Go tests (`go test -race -count=1 ./...`), `4` Rust `--release` tests (`cargo test --release`), `~900k` Go fuzz executions (`0` panics), and a 48-goroutine E2E chaos test proving exact ZEC conservation (`1,200,000 == 550,000 + 650,000` zatoshi, `reserved_count == 0`).
 
 ### How to Run
 
 ```bash
 git clone https://github.com/Isarotety/zcash-paymaster
 cd zcash-paymaster
-make demo
-make vet && make test
+make demo            # Pure-Go gasless ZSA demo (~5s)
+make demo-real-pczt  # Real librustzcash Orchard v5 PCZT + Halo 2 demo
+make vet && make test-all
 ```
 
 ### AI Disclosure & Scope Honesty
 
-- Built during Zcash Build Weekend 2026 with zero third-party Go modules.
-- ZSA v6 is not yet live on public Zcash testnet/mainnet; cryptographic proving (`MockEd25519Engine`) and transaction broadcast (`internal/mempool.Simulator`) are locally simulated behind `pczt.CryptoEngine`.
-- AI coding tools assisted with implementation, review, documentation, and adversarial test authoring; all protocol logic and invariants were verified by the author via `go vet`, `-race`, fuzzing, and live `make demo`.
+- Built during Zcash Build Weekend 2026 with zero third-party Go modules (`go.mod` stdlib-only) plus an isolated `rust-pczt-bridge` crate using official `librustzcash` crates (`pczt`, `orchard`, `zcash_primitives`).
+- Real `librustzcash` Halo 2 + RedPallas + `bindingSig` proving and consensus v5 extraction run via `make demo-real-pczt` on local Orchard fixtures. Because ZSA v6 (ZIP 226/227) is not yet live on public Zcash testnet/mainnet, multi-asset ZSA execution (`make demo`) uses `MockEd25519Engine` and `internal/mempool.Simulator`.
+- AI coding tools assisted with implementation, review, documentation, and adversarial test authoring, and the demo video narration uses synthetic TTS voiceover (`en-US-SteffanNeural` via `edge-tts`). All protocol logic and invariants were verified by the author via `go vet`, `go test -race`, `cargo test --release`, fuzzing, and live `make demo` / `make demo-real-pczt`.
 
 ### Form Input Checklist (`https://buildz.cash/submit`)
 
@@ -64,17 +66,18 @@ Problem: Under ZIP 226/227 (ZSA) and ZIP 317, a wallet holding private ZSA token
 Solution: Protocol-level Private Paymaster using ZIP 374 (PCZT). The client (0 ZEC) and relayer co-construct one atomic shielded transaction where the client pays a ZSA fee to the relayer and the relayer supplies native ZEC + collects ZEC change — no smart contracts required.
 
 Key verification:
-- Pure Go 1.22+ (0 external dependencies) across 6 packages
-- 495 race-free tests (go test -race -count=1 ./...), 76.9%–97.1% coverage
+- Pure Go 1.22+ (0 external Go dependencies) across 7 packages + isolated librustzcash Rust sidecar (pczt 0.11.0, orchard 0.17.0, zero CGo)
+- 499 race-free Go tests (go test -race -count=1 ./...) + 4 Rust --release tests (Halo 2 + RedPallas + bindingSig + BatchValidator)
 - ~900k Go fuzz runs (0 panics)
 - 48-goroutine E2E chaos test: exact ZEC conservation (1,200,000 == 550,000 + 650,000, reserved_count == 0)
-- Two-way anti-fraud: 8/8 Rogue Relayer attacks rejected client-side; tampered client submissions rejected with HTTP 400 tampered_pczt and immediate ZEC lease release
+- Two-way anti-fraud: 8/8 Rogue Relayer attacks rejected client-side; tampered PCZTs rejected with HTTP 400 tampered_pczt and immediate ZEC lease release; raw v5 bindingSig bit-flip rejected (verified=false)
 
 Reproduce locally:
   make demo
-  make vet && make test
+  make demo-real-pczt
+  make vet && make test-all
 
-Scope & disclosure: ZSA v6 is not yet live on public Zcash testnet/mainnet, so this prototype uses a local zero-trust mempool simulator and MockEd25519Engine (real Ed25519 + canonical binary sighash + 96-byte verifiable BindingSig) isolated behind an opaque []byte pczt.CryptoEngine boundary for future librustzcash integration. AI coding tools assisted with implementation, review, and test authoring; all logic was verified by the author via go vet, -race, fuzzing, and live demo.
+Scope & disclosure: Real librustzcash Orchard v5 PCZT + Halo 2 + RedPallas + bindingSig verification runs via make demo-real-pczt on local fixtures. Because ZSA v6 is not yet live on public Zcash testnet/mainnet, multi-asset ZSA execution (make demo) uses a local zero-trust mempool simulator and MockEd25519Engine isolated behind pczt.CryptoEngine ([]byte). AI coding tools assisted with implementation, review, and test authoring, and the demo video narration uses synthetic TTS (en-US-SteffanNeural); all logic was verified by the author via go vet, -race, cargo test --release, fuzzing, and live demos.
 
 Repo: https://github.com/Isarotety/zcash-paymaster
 Commit: <COMMIT_HASH>

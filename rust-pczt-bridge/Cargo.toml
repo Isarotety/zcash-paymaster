@@ -1,0 +1,23 @@
+[package]
+name = "rust-pczt-bridge"
+version = "0.1.0"
+edition = "2021"
+description = "Isolated librustzcash PCZT (ZIP 374) + Orchard Halo 2 sidecar for Zcash Private Paymaster"
+
+[dependencies]
+pczt = { version = "0.11.0", features = ["orchard", "prover", "signer", "io-finalizer", "spend-finalizer", "tx-extractor", "zcp-builder"] }
+orchard = { version = "0.17.0", features = ["circuit", "multicore", "std"] }
+zcash_primitives = "0.32.1"
+zcash_protocol = { version = "0.12.1", features = ["local-consensus"] }
+zcash_transparent = "0.13.1"
+zcash_note_encryption = "0.5.1"
+incrementalmerkletree = "0.9.1"
+pasta_curves = "0.6"
+ff = "0.14"
+reddsa = "0.6"
+rand = "0.10"
+rand_core = "0.10"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+zip32 = "0.3"

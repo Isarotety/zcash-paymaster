@@ -54,6 +54,8 @@ type ErrorResponse struct {
 //   - GET  /api/v1/quote
 //   - POST /api/v1/sponsor
 //   - POST /api/v1/submit
+//   - POST /api/v1/pczt/sponsor (optional librustzcash PCZT sidecar)
+//   - POST /api/v1/pczt/submit  (optional librustzcash PCZT sidecar)
 //   - GET  /health
 func NewHandler(svc *Service) http.Handler {
 	mux := http.NewServeMux()
@@ -62,6 +64,8 @@ func NewHandler(svc *Service) http.Handler {
 	mux.HandleFunc("GET /api/v1/quote", h.handleQuote)
 	mux.HandleFunc("POST /api/v1/sponsor", h.handleSponsor)
 	mux.HandleFunc("POST /api/v1/submit", h.handleSubmit)
+	mux.HandleFunc("POST /api/v1/pczt/sponsor", h.handleRealPCZTSponsor)
+	mux.HandleFunc("POST /api/v1/pczt/submit", h.handleRealPCZTSubmit)
 	mux.HandleFunc("GET /health", h.handleHealth)
 
 	return mux
@@ -166,6 +170,54 @@ func (h *handler) handleSubmit(w http.ResponseWriter, r *http.Request) {
 		TxID:        finalTx.TxID,
 		Transaction: finalTx,
 	})
+}
+
+func (h *handler) handleRealPCZTSponsor(w http.ResponseWriter, r *http.Request) {
+	if h.svc == nil {
+		writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
+			Error: "service unavailable",
+			Code:  "service_unavailable",
+		})
+		return
+	}
+
+	var req RealPCZTSponsorRequest
+	if err := decodeStrictJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err)
+		return
+	}
+
+	resp, err := h.svc.SponsorRealPCZT(r.Context(), req)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, resp)
+}
+
+func (h *handler) handleRealPCZTSubmit(w http.ResponseWriter, r *http.Request) {
+	if h.svc == nil {
+		writeJSON(w, http.StatusServiceUnavailable, ErrorResponse{
+			Error: "service unavailable",
+			Code:  "service_unavailable",
+		})
+		return
+	}
+
+	var req RealPCZTSubmitRequest
+	if err := decodeStrictJSON(w, r, &req); err != nil {
+		writeDecodeError(w, err)
+		return
+	}
+
+	resp, err := h.svc.SubmitRealPCZT(r.Context(), req)
+	if err != nil {
+		writeError(w, err)
+		return
+	}
+
+	writeJSON(w, http.StatusOK, resp)
 }
 
 func (h *handler) handleHealth(w http.ResponseWriter, r *http.Request) {
@@ -287,6 +339,10 @@ func mapError(err error) (int, string, string) {
 	// 429 Too Many Requests
 	case errors.Is(err, ErrTooManyQuotes):
 		return http.StatusTooManyRequests, "too_many_quotes", "too many active quotes; please retry later"
+
+	// 501 Not Implemented
+	case errors.Is(err, ErrBridgeNotConfigured):
+		return http.StatusNotImplemented, "bridge_not_configured", "rust PCZT bridge is not enabled on this relayer"
 
 	// 503 Service Unavailable
 	case errors.Is(err, notepool.ErrPoolExhausted):

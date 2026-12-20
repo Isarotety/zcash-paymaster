@@ -35,6 +35,9 @@ const (
 	modeTransfer   = "transfer"
 	modeTamperDemo = "tamper-demo"
 	modeFullDemo   = "full-demo"
+	modeRealPCZT   = "real-pczt"
+
+	defaultRustBridgePath = "./rust-pczt-bridge/target/release/rust-pczt-bridge"
 
 	clientActionCount    = 3
 	maxResponseBodyBytes = 2 << 20 // 2 MiB
@@ -43,12 +46,13 @@ const (
 )
 
 type clientConfig struct {
-	RelayerURL string
-	Asset      pczt.AssetID
-	Amount     uint64
-	Recipient  string
-	Mode       string
-	Timeout    time.Duration
+	RelayerURL     string
+	Asset          pczt.AssetID
+	Amount         uint64
+	Recipient      string
+	Mode           string
+	Timeout        time.Duration
+	RustBridgePath string
 }
 
 type apiError struct {
@@ -192,8 +196,9 @@ func parseConfig(args []string) (clientConfig, error) {
 	fs.StringVar(&assetRaw, "asset", defaultAsset, "ZSA asset ID used to pay gas fee")
 	fs.Uint64Var(&cfg.Amount, "amount", defaultAmount, "Total client ZSA spend amount in base units")
 	fs.StringVar(&cfg.Recipient, "recipient", defaultRecipient, "Recipient shielded address")
-	fs.StringVar(&cfg.Mode, "mode", defaultMode, "Execution mode: transfer, tamper-demo, or full-demo")
+	fs.StringVar(&cfg.Mode, "mode", defaultMode, "Execution mode: transfer, tamper-demo, full-demo, or real-pczt")
 	fs.DurationVar(&cfg.Timeout, "timeout", defaultTimeout, "HTTP client request timeout")
+	fs.StringVar(&cfg.RustBridgePath, "rust-bridge", defaultRustBridgePath, "Path to rust-pczt-bridge binary (used with --mode real-pczt)")
 
 	if err := fs.Parse(args); err != nil {
 		return clientConfig{}, fmt.Errorf("parse flags: %w", err)
@@ -227,10 +232,11 @@ func parseConfig(args []string) (clientConfig, error) {
 
 	cfg.Mode = strings.ToLower(strings.TrimSpace(cfg.Mode))
 	switch cfg.Mode {
-	case modeTransfer, modeTamperDemo, modeFullDemo:
+	case modeTransfer, modeTamperDemo, modeFullDemo, modeRealPCZT:
 	default:
-		return clientConfig{}, fmt.Errorf("invalid --mode %q: must be one of %s, %s, %s", cfg.Mode, modeTransfer, modeTamperDemo, modeFullDemo)
+		return clientConfig{}, fmt.Errorf("invalid --mode %q: must be one of %s, %s, %s, %s", cfg.Mode, modeTransfer, modeTamperDemo, modeFullDemo, modeRealPCZT)
 	}
+	cfg.RustBridgePath = strings.TrimSpace(cfg.RustBridgePath)
 
 	if cfg.Timeout <= 0 {
 		return clientConfig{}, fmt.Errorf("invalid --timeout: must be > 0, got %s", cfg.Timeout)
@@ -267,6 +273,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		printFullDemoSummary(out)
 		return nil
+	case modeRealPCZT:
+		return runRealPCZTDemo(ctx, cfg, client, out)
 	default:
 		return fmt.Errorf("unsupported mode %q", cfg.Mode)
 	}
