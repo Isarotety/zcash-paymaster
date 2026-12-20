@@ -232,5 +232,5 @@ make test-all
 
 - **Repository URL:** `https://github.com/Isarotety/zcash-paymaster`
 - **Submitted Version:** Identified by the exact 40-character commit hash (`git rev-parse HEAD`) submitted via `https://buildz.cash/submit`.
-- **Demo Video:** Recorded in [assets/hackathon_demo.mp4](assets/hackathon_demo.mp4) (`<= 3` minutes) and posted to `https://t.me/zcashkz/595` (exact Telegram message link provided in the submission form).
+- **Demo Video:** Recorded in [assets/hackathon_demo.mp4](assets/hackathon_demo.mp4) (`<= 3` minutes).
 - **Application URL:** Not applicable — `zcash-paymaster` is a local developer infrastructure prototype (HTTP relayer daemon + CLI wallet) rather than a hosted web application.
