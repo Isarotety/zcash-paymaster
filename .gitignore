@@ -1,0 +1,14 @@
+# Build artifacts
+bin/
+*.exe
+*.out
+coverage.*
+
+# Local environment & OS files
+.env
+.DS_Store
+*.tmp
+*~
+
+# Temporary media capture files
+assets/raw_*
