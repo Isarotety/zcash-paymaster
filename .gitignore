@@ -1,5 +1,6 @@
 # Build artifacts
 bin/
+rust-pczt-bridge/target/
 *.exe
 *.out
 coverage.*

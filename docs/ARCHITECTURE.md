@@ -21,7 +21,8 @@ This creates a classic onboarding barrier: a user who receives a private ZSA (su
 zcash-paymaster/
 ├── go.mod                          # Go 1.22+, zero external dependencies
 ├── Makefile                        # build, vet, test, run-relayer, demo, clean
-├── README.md                       # Hackathon overview, Quick Start, invariants
+├── README.md                       # Project overview, Quick Start, invariants
+├── SECURITY.md                     # Threat model, trust boundaries, data visibility
 ├── LICENSE                         # MIT License
 ├── docs/
 │   ├── ARCHITECTURE.md             # Protocol design, roles, invariants, boundaries
