@@ -8,14 +8,14 @@
 
 ## 1. Project & Team
 
-- **Project Name:** `zcash-paymaster` (Zcash Private Paymaster)
+- **Project Name:** `zcash-paymaster` 
 - **Event & Category:** Zcash Build Weekend 2026 — **Category VI — Developer Tools & Infrastructure**
 - **Target Audience:** Zcash wallet developers, ZSA issuers/integrators, and users who receive shielded ZSA tokens with `0 ZEC` and need to transact without acquiring native ZEC through a KYC exchange.
 - **License:** MIT — see [LICENSE](LICENSE).
 
 | Team Member | Role |
 |---|---|
-| `[Author Name / GitHub Handle]` | Protocol design, Go implementation, security testing, documentation |
+| `[KabzakirulySuiinbaiissaui]` | Protocol design, Go implementation, security testing, documentation |
 
 *(Private contact details are submitted separately via the official form; no personal phone numbers or email addresses are stored in this repository.)*
 
@@ -208,7 +208,7 @@ make demo
 
 ## 8. Submitted Version & Demo
 
-- **Repository URL:** `https://github.com/<OWNER>/zcash-paymaster`
+- **Repository URL:** `https://github.com/Isarotety/zcash-paymaster`
 - **Submitted Version:** Identified by the exact 40-character commit hash (`git rev-parse HEAD`) submitted via `https://buildz.cash/submit`.
 - **Demo Video:** Recorded in [assets/hackathon_demo.mp4](assets/hackathon_demo.mp4) (`<= 3` minutes) and posted to `https://t.me/zcashkz/595` (exact Telegram message link provided in the submission form).
 - **Application URL:** Not applicable — `zcash-paymaster` is a local developer infrastructure prototype (HTTP relayer daemon + CLI wallet) rather than a hosted web application.

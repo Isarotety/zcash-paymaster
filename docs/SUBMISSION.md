@@ -27,7 +27,7 @@
 ### How to Run
 
 ```bash
-git clone https://github.com/<OWNER>/zcash-paymaster
+git clone https://github.com/Isarotety/zcash-paymaster
 cd zcash-paymaster
 make demo
 make vet && make test
@@ -47,7 +47,7 @@ make vet && make test
 - [ ] Teammate email addresses matching Luma registrations (if applicable)
 - [ ] University or organization (`None` or `Other` if applicable)
 - [ ] Selected category: `Category VI — Developer Tools & Infrastructure`
-- [ ] Public HTTPS GitHub repository URL (`https://github.com/<OWNER>/zcash-paymaster`)
+- [ ] Public HTTPS GitHub repository URL (`https://github.com/Isarotety/zcash-paymaster`)
 - [ ] Full 40-character hexadecimal commit hash from `git rev-parse HEAD`
 - [ ] Telegram demo-video message URL under `https://t.me/zcashkz/595` (video `<= 3` min from `assets/hackathon_demo.mp4`)
 - [ ] Verified zero private keys, seed phrases, personal phone numbers, or personal emails in repository or video
@@ -76,6 +76,6 @@ Reproduce locally:
 
 Scope & disclosure: ZSA v6 is not yet live on public Zcash testnet/mainnet, so this prototype uses a local zero-trust mempool simulator and MockEd25519Engine (real Ed25519 + canonical binary sighash + 96-byte verifiable BindingSig) isolated behind an opaque []byte pczt.CryptoEngine boundary for future librustzcash integration. AI coding tools assisted with implementation, review, and test authoring; all logic was verified by the author via go vet, -race, fuzzing, and live demo.
 
-Repo: https://github.com/<OWNER>/zcash-paymaster
+Repo: https://github.com/Isarotety/zcash-paymaster
 Commit: <COMMIT_HASH>
 ```
