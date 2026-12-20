@@ -15,7 +15,7 @@
 
 | Team Member | Role |
 |---|---|
-| `[KabzakirulySuiinbaiissaui]` | Protocol design, Go implementation, security testing, documentation |
+| `[Kabzakiruly Suiinbaiissaui]` | Protocol design, Go implementation, security testing, documentation |
 
 *(Private contact details are submitted separately via the official form; no personal phone numbers or email addresses are stored in this repository.)*
 
