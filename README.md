@@ -224,7 +224,7 @@ make test-all
 
 - **Prior Work:** None. All code, tests, and documentation were written during Zcash Build Weekend 2026.
 - **Third-Party Code & Libraries:** The Go module (`go.mod`) has `0` external dependencies (Go 1.22+ standard library only). The optional isolated Rust sidecar (`rust-pczt-bridge/`) depends on official `librustzcash` crates (`pczt`, `orchard`, `zcash_primitives`, `zcash_protocol`, `zcash_transparent`, `zcash_note_encryption`, `incrementalmerkletree`, `pasta_curves`, `reddsa`) plus `serde`, `serde_json`, `hex`, and `rand`.
-- **AI Assistance Disclosure:** AI coding tools assisted with implementation, code review, documentation drafting, and adversarial test authoring, and the demo video voiceover uses synthetic TTS (`en-US-SteffanNeural` via `edge-tts`). All protocol design, invariants, and code paths were reviewed and verified by the author via `go vet`, `go test -race`, `cargo test --release`, Go fuzzing, and live `make demo` / `make demo-real-pczt` execution.
+- **AI Assistance Disclosure:** AI coding tools assisted with implementation, code review, documentation drafting, and adversarial test authoring, and the demo video voiceover uses synthetic TTS (`en-US-AndrewMultilingualNeural` via `edge-tts`). All protocol design, invariants, and code paths were reviewed and verified by the author via `go vet`, `go test -race`, `cargo test --release`, Go fuzzing, and live `make demo` / `make demo-real-pczt` execution.
 
 ---
 

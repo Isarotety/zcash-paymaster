@@ -39,7 +39,7 @@ make vet && make test-all
 
 - Built during Zcash Build Weekend 2026 with zero third-party Go modules (`go.mod` stdlib-only) plus an isolated `rust-pczt-bridge` crate using official `librustzcash` crates (`pczt`, `orchard`, `zcash_primitives`).
 - Real `librustzcash` Halo 2 + RedPallas + `bindingSig` proving and consensus v5 extraction run via `make demo-real-pczt` on local Orchard fixtures. Because ZSA v6 (ZIP 226/227) is not yet live on public Zcash testnet/mainnet, multi-asset ZSA execution (`make demo`) uses `MockEd25519Engine` and `internal/mempool.Simulator`.
-- AI coding tools assisted with implementation, review, documentation, and adversarial test authoring, and the demo video narration uses synthetic TTS voiceover (`en-US-SteffanNeural` via `edge-tts`). All protocol logic and invariants were verified by the author via `go vet`, `go test -race`, `cargo test --release`, fuzzing, and live `make demo` / `make demo-real-pczt`.
+- AI coding tools assisted with implementation, review, documentation, and adversarial test authoring, and the demo video narration uses synthetic TTS voiceover (`en-US-AndrewMultilingualNeural` via `edge-tts`). All protocol logic and invariants were verified by the author via `go vet`, `go test -race`, `cargo test --release`, fuzzing, and live `make demo` / `make demo-real-pczt`.
 
 ### Form Input Checklist (`https://buildz.cash/submit`)
 
@@ -77,7 +77,7 @@ Reproduce locally:
   make demo-real-pczt
   make vet && make test-all
 
-Scope & disclosure: Real librustzcash Orchard v5 PCZT + Halo 2 + RedPallas + bindingSig verification runs via make demo-real-pczt on local fixtures. Because ZSA v6 is not yet live on public Zcash testnet/mainnet, multi-asset ZSA execution (make demo) uses a local zero-trust mempool simulator and MockEd25519Engine isolated behind pczt.CryptoEngine ([]byte). AI coding tools assisted with implementation, review, and test authoring, and the demo video narration uses synthetic TTS (en-US-SteffanNeural); all logic was verified by the author via go vet, -race, cargo test --release, fuzzing, and live demos.
+Scope & disclosure: Real librustzcash Orchard v5 PCZT + Halo 2 + RedPallas + bindingSig verification runs via make demo-real-pczt on local fixtures. Because ZSA v6 is not yet live on public Zcash testnet/mainnet, multi-asset ZSA execution (make demo) uses a local zero-trust mempool simulator and MockEd25519Engine isolated behind pczt.CryptoEngine ([]byte). AI coding tools assisted with implementation, review, and test authoring, and the demo video narration uses synthetic TTS (en-US-AndrewMultilingualNeural); all logic was verified by the author via go vet, -race, cargo test --release, fuzzing, and live demos.
 
 Repo: https://github.com/Isarotety/zcash-paymaster
 Commit: <COMMIT_HASH>
